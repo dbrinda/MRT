@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FF30X">
+<title>FF30X Tracker</title>
+<style>
+  :root {
+    --moss: #4A6741;
+    --sage: #7A9E74;
+    --gold: #D4A84B;
+    --cream: #F7F3EE;
+    --bark: #2C2016;
+    --warm-white: #FDFAF6;
+    --mist: #E8EDE7;
+    --clay: #C4714A;
+    --success: #3B6D11;
+    --success-bg: #EAF3DE;
+    --blue-bg: #E6F1FB;
+    --blue-text: #185FA5;
+    --warn-bg: #FAEEDA;
+    --warn-text: #854F0B;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--cream); color: var(--bark); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; min-height: 100vh; padding-bottom: 80px; }
+
+  .app-header { background: var(--moss); padding: 52px 20px 20px; }
+  .app-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .app-title { font-size: 22px; font-weight: 600; color: white; }
+  .week-badge { background: var(--gold); color: var(--bark); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box { background: rgba(255,255,255,0.12); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 600; color: white; }
+  .stat-lbl { font-size: 10px; color: rgba(255,255,255,0.7); margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .nav-bar { display: flex; background: var(--warm-white); border-bottom: 0.5px solid var(--mist); position: sticky; top: 0; z-index: 10; }
+  .nav-btn { flex: 1; padding: 12px 0; font-size: 12px; font-weight: 500; color: var(--sage); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; }
+  .nav-btn.active { color: var(--moss); border-bottom-color: var(--moss); }
+
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--sage); margin: 20px 0 10px; }
+  .section-label:first-child { margin-top: 4px; }
+
+  .card { background: var(--warm-white); border: 0.5px solid var(--mist); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--bark); margin-bottom: 4px; }
+  .card-sub { font-size: 12px; color: var(--sage); }
+
+  .workout-type-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+  .type-btn { padding: 12px; border: 1.5px solid var(--mist); border-radius: 12px; background: var(--warm-white); font-size: 13px; font-weight: 500; color: var(--bark); cursor: pointer; text-align: center; transition: all .15s; }
+  .type-btn.selected { border-color: var(--moss); background: var(--mist); color: var(--moss); }
+  .type-btn .type-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+  .form-field { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--sage); margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; padding: 10px 12px; border: 0.5px solid var(--mist); border-radius: 10px; background: var(--warm-white); font-size: 14px; color: var(--bark); }
+  .form-input:focus { outline: none; border-color: var(--sage); }
+  select.form-input { appearance: none; -webkit-appearance: none; }
+
+  .circuit-tracker { border: 0.5px solid var(--mist); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .circuit-row { display: flex; align-items: center; padding: 10px 14px; border-bottom: 0.5px solid var(--mist); }
+  .circuit-row:last-child { border-bottom: none; }
+  .circuit-num { width: 28px; height: 28px; border-radius: 50%; background: var(--mist); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--bark); flex-shrink: 0; margin-right: 12px; }
+  .circuit-num.done { background: var(--success-bg); color: var(--success); }
+  .circuit-label { font-size: 13px; color: var(--bark); flex: 1; }
+  .circuit-reps { font-size: 12px; color: var(--sage); margin-right: 12px; }
+  .check-btn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--mist); background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--sage); }
+  .check-btn.checked { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+
+  .big5-exercise { border: 0.5px solid var(--mist); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; background: var(--warm-white); }
+  .big5-name { font-size: 14px; font-weight: 500; color: var(--bark); margin-bottom: 8px; }
+  .sets-row { display: flex; gap: 6px; }
+  .set-input { flex: 1; padding: 7px 6px; border: 0.5px solid var(--mist); border-radius: 8px; background: var(--cream); font-size: 12px; color: var(--bark); text-align: center; }
+  .set-header { font-size: 10px; color: var(--sage); text-align: center; margin-bottom: 4px; }
+
+  .log-btn { width: 100%; padding: 14px; background: var(--moss); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .log-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+  .history-item { background: var(--warm-white); border: 0.5px solid var(--mist); border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; }
+  .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .history-type { font-size: 13px; font-weight: 600; color: var(--bark); }
+  .history-date { font-size: 11px; color: var(--sage); }
+  .history-detail { font-size: 12px; color: var(--sage); line-height: 1.6; }
+  .history-badge { font-size: 10px; padding: 2px 8px; border-radius: 8px; font-weight: 500; }
+  .badge-apex { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-big5 { background: var(--mist); color: var(--moss); }
+  .badge-hiit { background: var(--warn-bg); color: var(--warn-text); }
+  .badge-free { background: var(--success-bg); color: var(--success); }
+
+  .progress-bar-wrap { background: var(--mist); border-radius: 6px; height: 8px; margin-top: 6px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--moss); border-radius: 6px; transition: width .4s ease; }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px; }
+  .day-dot { height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; background: var(--mist); color: var(--sage); }
+  .day-dot.has-workout { background: var(--moss); color: white; }
+  .day-dot.today { border: 1.5px solid var(--gold); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--sage); font-size: 14px; }
+
+  .delete-btn { background: none; border: none; color: var(--clay); font-size: 12px; cursor: pointer; padding: 2px 6px; }
+
+  .pr-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--mist); }
+  .pr-row:last-child { border-bottom: none; }
+  .pr-name { font-size: 13px; color: var(--bark); }
+  .pr-val { font-size: 13px; font-weight: 600; color: var(--moss); }
+
+  .apex-reached { text-align: center; margin: 10px 0; }
+  .apex-reached input { width: 70px; padding: 8px; border: 0.5px solid var(--mist); border-radius: 8px; font-size: 16px; font-weight: 600; text-align: center; background: var(--warm-white); color: var(--bark); }
+
+  .notes-area { width: 100%; padding: 10px 12px; border: 0.5px solid var(--mist); border-radius: 10px; background: var(--warm-white); font-size: 13px; color: var(--bark); resize: none; height: 70px; font-family: inherit; }
+
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--bark); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 100; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-header-top">
+    <div class="app-title">FF30X Tracker</div>
+    <div class="week-badge" id="week-badge">Week 1</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val" id="stat-total">0</div><div class="stat-lbl">Total sessions</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-week">0</div><div class="stat-lbl">This week</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-streak">0</div><div class="stat-lbl">Day streak</div></div>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <button class="nav-btn active" onclick="showPage('log')">Log workout</button>
+  <button class="nav-btn" onclick="showPage('history')">History</button>
+  <button class="nav-btn" onclick="showPage('progress')">Progress</button>
+</div>
+
+<div id="page-log" class="page active">
+  <div class="section-label">Select workout type</div>
+  <div class="workout-type-row">
+    <button class="type-btn selected" onclick="selectType('apex10')"><span class="type-icon">&#9651;</span>APEX10</button>
+    <button class="type-btn" onclick="selectType('big5')"><span class="type-icon">&#9670;</span>Big 5</button>
+    <button class="type-btn" onclick="selectType('hiit')"><span class="type-icon">&#9654;</span>HIIT</button>
+    <button class="type-btn" onclick="selectType('free')"><span class="type-icon">&#9675;</span>Free workout</button>
+  </div>
+
+  <div id="form-apex10">
+    <div class="section-label">Highest circuit reached</div>
+    <div class="apex-reached">
+      <div style="font-size: 12px; color: var(--sage); margin-bottom: 8px;">Enter peak circuit (1–10)</div>
+      <input type="number" id="apex-peak" min="1" max="10" value="5" placeholder="5">
+    </div>
+    <div class="section-label">Weight used (lbs)</div>
+    <div class="form-field">
+      <input type="number" class="form-input" id="apex-weight" placeholder="e.g. 15" style="text-align:center; font-size:16px;">
+    </div>
+    <div class="section-label">Circuit checklist</div>
+    <div class="circuit-tracker" id="circuit-list"></div>
+  </div>
+
+  <div id="form-big5" style="display:none;">
+    <div class="section-label">Exercises &amp; sets</div>
+    <div id="big5-exercises"></div>
+  </div>
+
+  <div id="form-hiit" style="display:none;">
+    <div class="section-label">HIIT session</div>
+    <div class="card">
+      <div class="form-field">
+        <label class="form-label">Exercise type</label>
+        <select class="form-input" id="hiit-type">
+          <option selected>Rowing machine</option>
+          <option>Elliptical</option>
+          <option>Spin bike</option>
+          <option>Incline walk</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Rounds completed (max 7)</label>
+        <input type="number" class="form-input" id="hiit-rounds" min="1" max="7" value="7" style="text-align:center; font-size:16px;">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Effort level (1–10)</label>
+        <input type="range" id="hiit-effort" min="1" max="10" value="7" step="1" style="width:100%;">
+        <div style="text-align:center; font-size:16px; font-weight:600; color:var(--moss); margin-top:4px;" id="hiit-effort-val">7</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="form-free" style="display:none;">
+    <div class="section-label">Free workout</div>
+    <div class="card">
+      <div class="form-field">
+        <label class="form-label">Activity</label>
+        <select class="form-input" id="free-activity">
+          <option>Hiking</option>
+          <option>Biking</option>
+          <option>Swimming</option>
+          <option>Pickleball</option>
+          <option>Basketball</option>
+          <option>Walking</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" class="form-input" id="free-duration" placeholder="60" style="text-align:center; font-size:16px;">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-field" style="margin-top:8px;">
+    <label class="form-label">Notes (optional)</label>
+    <textarea class="notes-area" id="workout-notes" placeholder="How did it feel? Energy level, modifications..."></textarea>
+  </div>
+
+  <button class="log-btn" onclick="logWorkout()">Log this session</button>
+</div>
+
+<div id="page-history" class="page">
+  <div class="section-label">This week</div>
+  <div class="week-grid" id="week-grid"></div>
+  <div class="section-label">All sessions</div>
+  <div id="history-list"></div>
+</div>
+
+<div id="page-progress" class="page">
+  <div class="section-label">30-day program progress</div>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div style="font-size:14px; font-weight:500;">Sessions completed</div>
+      <div style="font-size:14px; font-weight:600; color:var(--moss);" id="prog-sessions">0 / 30</div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-bar" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-label">APEX10 personal bests</div>
+  <div class="card" id="apex-prs"></div>
+
+  <div class="section-label">Session breakdown</div>
+  <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:16px;">
+    <div class="stat-box" style="background:var(--blue-bg); border-radius:10px; padding:14px; text-align:center;">
+      <div style="font-size:22px; font-weight:600; color:var(--blue-text);" id="cnt-apex">0</div>
+      <div style="font-size:11px; color:var(--blue-text); opacity:.8; margin-top:2px;">APEX10</div>
+    </div>
+    <div class="stat-box" style="background:var(--mist); border-radius:10px; padding:14px; text-align:center;">
+      <div style="font-size:22px; font-weight:600; color:var(--moss);" id="cnt-big5">0</div>
+      <div style="font-size:11px; color:var(--moss); opacity:.8; margin-top:2px;">Big 5</div>
+    </div>
+    <div class="stat-box" style="background:var(--warn-bg); border-radius:10px; padding:14px; text-align:center;">
+      <div style="font-size:22px; font-weight:600; color:var(--warn-text);" id="cnt-hiit">0</div>
+      <div style="font-size:11px; color:var(--warn-text); opacity:.8; margin-top:2px;">HIIT</div>
+    </div>
+    <div class="stat-box" style="background:var(--success-bg); border-radius:10px; padding:14px; text-align:center;">
+      <div style="font-size:22px; font-weight:600; color:var(--success);" id="cnt-free">0</div>
+      <div style="font-size:11px; color:var(--success); opacity:.8; margin-top:2px;">Free</div>
+    </div>
+  </div>
+
+  <div class="section-label">Big 5 strength progress</div>
+  <div class="card" id="big5-progress"></div>
+
+  <button class="log-btn" style="background:var(--clay); margin-top:20px;" onclick="if(confirm('Reset all data?')) resetAll()">Reset all data</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'ff30x_sessions_v2';
+
+const big5List = [
+  { name: 'Goblet squat / Split squat', sets: 3, reps: '12-15' },
+  { name: 'Deadlift', sets: 3, reps: '6-8' },
+  { name: 'Incline DB bench press', sets: 3, reps: '10-12' },
+  { name: 'Pullup / Lat pulldown', sets: 3, reps: '8-10' },
+  { name: 'Bicep curl (superset)', sets: 3, reps: '8-10' },
+  { name: 'Skull crusher (superset)', sets: 3, reps: '8-10' },
+];
+
+const apexExercises = ['Swings', 'Front squat', 'Shoulder press', 'Renegade row', 'Push-ups'];
+let checkedCircuits = new Set();
+let currentType = 'apex10';
+let sessions = [];
+
+function loadSessions() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    sessions = raw ? JSON.parse(raw) : [];
+  } catch(e) { sessions = []; }
+}
+
+function saveSessions() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); } catch(e) {}
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'progress') renderProgress();
+}
+
+function selectType(type) {
+  currentType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  ['apex10','big5','hiit','free'].forEach(t => {
+    document.getElementById('form-' + t).style.display = t === type ? 'block' : 'none';
+  });
+}
+
+function buildCircuitList() {
+  const el = document.getElementById('circuit-list');
+  checkedCircuits.clear();
+  const peak = parseInt(document.getElementById('apex-peak').value) || 5;
+  let html = '';
+  for (let i = 1; i <= peak; i++) {
+    html += `<div class="circuit-row" id="crow-${i}">
+      <div class="circuit-num" id="cnum-${i}">${i}</div>
+      <div class="circuit-label">${apexExercises.join(' → ')}</div>
+      <div class="circuit-reps">${i} reps</div>
+      <button class="check-btn" id="cbtn-${i}" onclick="toggleCircuit(${i})" aria-label="Mark circuit ${i} done">&#10003;</button>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function toggleCircuit(n) {
+  if (checkedCircuits.has(n)) {
+    checkedCircuits.delete(n);
+    document.getElementById('cbtn-' + n).classList.remove('checked');
+    document.getElementById('cnum-' + n).classList.remove('done');
+  } else {
+    checkedCircuits.add(n);
+    document.getElementById('cbtn-' + n).classList.add('checked');
+    document.getElementById('cnum-' + n).classList.add('done');
+  }
+}
+
+function buildBig5Form() {
+  const el = document.getElementById('big5-exercises');
+  el.innerHTML = big5List.map((ex, i) => `
+    <div class="big5-exercise">
+      <div class="big5-name">${ex.name} <span style="font-size:11px;color:var(--sage);font-weight:400;">${ex.sets}x${ex.reps}</span></div>
+      <div class="set-header" style="display:grid;grid-template-columns:repeat(${ex.sets},1fr);gap:6px;">
+        ${Array(ex.sets).fill(0).map((_,s) => `<div>Set ${s+1} (lbs)</div>`).join('')}
+      </div>
+      <div class="sets-row">
+        ${Array(ex.sets).fill(0).map((_,s) => `<input type="number" class="set-input" id="b5-${i}-${s}" placeholder="lbs">`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function logWorkout() {
+  const now = new Date();
+  const session = {
+    id: Date.now(),
+    type: currentType,
+    date: now.toISOString(),
+    notes: document.getElementById('workout-notes').value,
+  };
+
+  if (currentType === 'apex10') {
+    session.peak = parseInt(document.getElementById('apex-peak').value) || 5;
+    session.weight = parseFloat(document.getElementById('apex-weight').value) || 0;
+    session.circuits = checkedCircuits.size;
+  } else if (currentType === 'big5') {
+    session.sets = {};
+    big5List.forEach((ex, i) => {
+      session.sets[ex.name] = Array(ex.sets).fill(0).map((_,s) => {
+        const v = document.getElementById(`b5-${i}-${s}`);
+        return v ? (parseFloat(v.value) || 0) : 0;
+      });
+    });
+  } else if (currentType === 'hiit') {
+    session.exercise = document.getElementById('hiit-type').value;
+    session.rounds = parseInt(document.getElementById('hiit-rounds').value) || 7;
+    session.effort = parseInt(document.getElementById('hiit-effort').value) || 7;
+  } else if (currentType === 'free') {
+    session.activity = document.getElementById('free-activity').value;
+    session.duration = parseInt(document.getElementById('free-duration').value) || 60;
+  }
+
+  sessions.unshift(session);
+  saveSessions();
+  updateStats();
+  document.getElementById('workout-notes').value = '';
+  if (currentType === 'apex10') {
+    document.getElementById('apex-peak').value = 5;
+    document.getElementById('apex-weight').value = '';
+    buildCircuitList();
+  }
+  showToast('Session logged!');
+}
+
+function deleteSession(id) {
+  sessions = sessions.filter(s => s.id !== id);
+  saveSessions();
+  updateStats();
+  renderHistory();
+}
+
+function renderHistory() {
+  renderWeekGrid();
+  const el = document.getElementById('history-list');
+  if (!sessions.length) { el.innerHTML = '<div class="empty-state">No sessions yet. Log your first workout.</div>'; return; }
+  el.innerHTML = sessions.map(s => {
+    const d = new Date(s.date);
+    const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    let detail = '';
+    let badgeClass = 'badge-apex';
+    let typeLabel = 'APEX10';
+    if (s.type === 'apex10') {
+      detail = `Peak circuit: ${s.peak} &nbsp;|&nbsp; Weight: ${s.weight}lbs &nbsp;|&nbsp; Circuits checked: ${s.circuits}`;
+      badgeClass = 'badge-apex'; typeLabel = 'APEX10';
+    } else if (s.type === 'big5') {
+      const maxes = Object.entries(s.sets || {}).map(([k,v]) => `${k.split(' ')[0]}: ${Math.max(...v)}lbs`).join(' &nbsp;|&nbsp; ');
+      detail = maxes || 'Big 5 completed';
+      badgeClass = 'badge-big5'; typeLabel = 'Big 5';
+    } else if (s.type === 'hiit') {
+      detail = `${s.exercise} &nbsp;|&nbsp; ${s.rounds}/7 rounds &nbsp;|&nbsp; Effort: ${s.effort}/10`;
+      badgeClass = 'badge-hiit'; typeLabel = 'HIIT';
+    } else if (s.type === 'free') {
+      detail = `${s.activity} &nbsp;|&nbsp; ${s.duration} min`;
+      badgeClass = 'badge-free'; typeLabel = 'Free';
+    }
+    if (s.notes) detail += `<br><em style="color:var(--sage)">"${s.notes}"</em>`;
+    return `<div class="history-item">
+      <div class="history-header">
+        <div>
+          <span class="history-badge ${badgeClass}">${typeLabel}</span>
+          <span class="history-type" style="margin-left:8px;">${dateStr}</span>
+        </div>
+        <button class="delete-btn" onclick="deleteSession(${s.id})">remove</button>
+      </div>
+      <div class="history-detail">${detail}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderWeekGrid() {
+  const el = document.getElementById('week-grid');
+  const days = ['S','M','T','W','T','F','S'];
+  const today = new Date();
+  const startOfWeek = new Date(today);
+  startOfWeek.setDate(today.getDate() - today.getDay());
+  startOfWeek.setHours(0,0,0,0);
+
+  const workoutDays = new Set(sessions.map(s => {
+    const d = new Date(s.date);
+    d.setHours(0,0,0,0);
+    return d.getTime();
+  }));
+
+  el.innerHTML = days.map((d, i) => {
+    const day = new Date(startOfWeek);
+    day.setDate(startOfWeek.getDate() + i);
+    const isToday = day.toDateString() === today.toDateString();
+    const hasWorkout = workoutDays.has(day.getTime());
+    return `<div class="day-dot ${hasWorkout ? 'has-workout' : ''} ${isToday ? 'today' : ''}">${d}<br><span style="font-size:9px">${day.getDate()}</span></div>`;
+  }).join('');
+}
+
+function renderProgress() {
+  const total = sessions.length;
+  const pct = Math.min(Math.round((total / 30) * 100), 100);
+  document.getElementById('prog-sessions').textContent = `${total} / 30`;
+  document.getElementById('prog-bar').style.width = pct + '%';
+
+  document.getElementById('cnt-apex').textContent = sessions.filter(s => s.type === 'apex10').length;
+  document.getElementById('cnt-big5').textContent = sessions.filter(s => s.type === 'big5').length;
+  document.getElementById('cnt-hiit').textContent = sessions.filter(s => s.type === 'hiit').length;
+  document.getElementById('cnt-free').textContent = sessions.filter(s => s.type === 'free').length;
+
+  const apexSessions = sessions.filter(s => s.type === 'apex10');
+  const prEl = document.getElementById('apex-prs');
+  if (!apexSessions.length) {
+    prEl.innerHTML = '<div style="font-size:13px;color:var(--sage);text-align:center;padding:8px">No APEX10 sessions yet</div>';
+  } else {
+    const bestPeak = Math.max(...apexSessions.map(s => s.peak || 0));
+    const bestWeight = Math.max(...apexSessions.map(s => s.weight || 0));
+    const latest = apexSessions[0];
+    prEl.innerHTML = `
+      <div class="pr-row"><span class="pr-name">Best circuit reached</span><span class="pr-val">Circuit ${bestPeak}</span></div>
+      <div class="pr-row"><span class="pr-name">Heaviest weight</span><span class="pr-val">${bestWeight} lbs</span></div>
+      <div class="pr-row"><span class="pr-name">Last session peak</span><span class="pr-val">Circuit ${latest.peak || 0}</span></div>
+      <div class="pr-row" style="border:none"><span class="pr-name">Total APEX10 sessions</span><span class="pr-val">${apexSessions.length}</span></div>`;
+  }
+
+  const big5Sessions = sessions.filter(s => s.type === 'big5' && s.sets);
+  const b5El = document.getElementById('big5-progress');
+  if (!big5Sessions.length) {
+    b5El.innerHTML = '<div style="font-size:13px;color:var(--sage);text-align:center;padding:8px">No Big 5 sessions yet</div>';
+  } else {
+    const maxByEx = {};
+    big5Sessions.forEach(s => {
+      Object.entries(s.sets).forEach(([name, vals]) => {
+        const max = Math.max(...vals);
+        if (!maxByEx[name] || max > maxByEx[name]) maxByEx[name] = max;
+      });
+    });
+    b5El.innerHTML = Object.entries(maxByEx).map(([name, max]) =>
+      `<div class="pr-row"><span class="pr-name">${name}</span><span class="pr-val">${max} lbs</span></div>`
+    ).join('') || '<div style="font-size:13px;color:var(--sage)">No weight data recorded</div>';
+  }
+}
+
+function updateStats() {
+  const total = sessions.length;
+  document.getElementById('stat-total').textContent = total;
+
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+  startOfWeek.setHours(0,0,0,0);
+  const thisWeek = sessions.filter(s => new Date(s.date) >= startOfWeek).length;
+  document.getElementById('stat-week').textContent = thisWeek;
+
+  let streak = 0;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const workoutDates = [...new Set(sessions.map(s => { const d = new Date(s.date); d.setHours(0,0,0,0); return d.getTime(); }))].sort((a,b) => b-a);
+  for (let i = 0; i < workoutDates.length; i++) {
+    const expected = new Date(today); expected.setDate(today.getDate() - i);
+    if (workoutDates[i] === expected.getTime()) streak++;
+    else break;
+  }
+  document.getElementById('stat-streak').textContent = streak;
+
+  const weekNum = Math.min(Math.ceil((total + 1) / 3), 4);
+  document.getElementById('week-badge').textContent = `Week ${weekNum}`;
+}
+
+function resetAll() {
+  sessions = [];
+  saveSessions();
+  updateStats();
+  renderHistory();
+  renderProgress();
+  showToast('Data cleared');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+document.getElementById('apex-peak').addEventListener('input', buildCircuitList);
+document.getElementById('hiit-effort').addEventListener('input', function() {
+  document.getElementById('hiit-effort-val').textContent = this.value;
+});
+
+loadSessions();
+buildCircuitList();
+buildBig5Form();
+updateStats();
+</script>
+</body>
+</html>
